@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clothing Accuracy Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .clothing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            background: #f8f9fa;
+            border-left: 5px solid #667eea;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .result-section.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .accuracy-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 12px;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .excellent { color: #28a745; }
+        .good { color: #17a2b8; }
+        .fair { color: #ffc107; }
+        .poor { color: #dc3545; }
+
+        .feedback {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .feedback h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .feedback ul {
+            padding-left: 20px;
+        }
+
+        .feedback li {
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .weather-info {
+            background: linear-gradient(45deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .clothing-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👗 Clothing Accuracy Predictor</h1>
+            <p>Get AI-powered predictions on your outfit choices for any occasion</p>
+        </div>
+
+        <div class="weather-info" id="weatherInfo">
+            🌤️ Current conditions will be considered in your outfit prediction
+        </div>
+
+        <form id="clothingForm">
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="occasion">Occasion/Event:</label>
+                    <select id="occasion" required>
+                        <option value="">Select an occasion</option>
+                        <option value="business-meeting">Business Meeting</option>
+                        <option value="casual-work">Casual Work Day</option>
+                        <option value="date-night">Date Night</option>
+                        <option value="wedding">Wedding (Guest)</option>
+                        <option value="job-interview">Job Interview</option>
+                        <option value="casual-hangout">Casual Hangout</option>
+                        <option value="formal-dinner">Formal Dinner</option>
+                        <option value="gym-workout">Gym/Workout</option>
+                        <option value="beach-vacation">Beach/Vacation</option>
+                        <option value="party">Party/Celebration</option>
+                        <option value="outdoor-activity">Outdoor Activity</option>
+                        <option value="shopping">Shopping</option>
+                    </select>
+                </div>
+
+                <div class="clothing-grid">
+                    <div class="form-group">
+                        <label for="top">Top/Shirt:</label>
+                        <select id="top" required>
+                            <option value="">Select top</option>
+                            <option value="t-shirt">T-Shirt</option>
+                            <option value="polo">Polo Shirt</option>
+                            <option value="dress-shirt">Dress Shirt</option>
+                            <option value="blouse">Blouse</option>
+                            <option value="sweater">Sweater</option>
+                            <option value="hoodie">Hoodie</option>
+                            <option value="tank-top">Tank Top</option>
+                            <option value="blazer">Blazer</option>
+                            <option value="cardigan">Cardigan</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bottom">Bottom:</label>
+                        <select id="bottom" required>
+                            <option value="">Select bottom</option>
+                            <option value="jeans">Jeans</option>
+                            <option value="dress-pants">Dress Pants</option>
+                            <option value="shorts">Shorts</option>
+                            <option value="skirt">Skirt</option>
+                            <option value="dress">Dress</option>
+                            <option value="leggings">Leggings</option>
+                            <option value="chinos">Chinos</option>
+                            <option value="sweatpants">Sweatpants</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="shoes">Footwear:</label>
+                        <select id="shoes" required>
+                            <option value="">Select shoes</option>
+                            <option value="sneakers">Sneakers</option>
+                            <option value="dress-shoes">Dress Shoes</option>
+                            <option value="boots">Boots</option>
+                            <option value="sandals">Sandals</option>
+                            <option value="heels">Heels</option>
+                            <option value="flats">Flats</option>
+                            <option value="athletic">Athletic Shoes</option>
+                            <option value="loafers">Loafers</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="weather">Weather Condition:</label>
+                    <select id="weather" required>
+                        <option value="">Select weather</option>
+                        <option value="sunny-hot">Sunny & Hot (80°F+)</option>
+                        <option value="sunny-mild">Sunny & Mild (65-80°F)</option>
+                        <option value="cloudy">Cloudy</option>
+                        <option value="rainy">Rainy</option>
+                        <option value="cold">Cold (Below 50°F)</option>
+                        <option value="snowy">Snowy</option>
+                        <option value="windy">Windy</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="accessories">Accessories (Optional):</label>
+                    <input type="text" id="accessories" placeholder="e.g., watch, jewelry, belt, hat, bag">
+                </div>
+
+                <div class="form-group">
+                    <label for="colors">Color Combination:</label>
+                    <input type="text" id="colors" placeholder="e.g., navy blue top, khaki pants" required>
+                </div>
+            </div>
+
+            <button type="submit" class="predict-btn">🔮 Predict Outfit Accuracy</button>
+        </form>
+
+        <div id="results" class="result-section">
+            <div id="accuracyScore" class="accuracy-score"></div>
+            <div id="feedback" class="feedback"></div>
+        </div>
+    </div>
+
+    <script>
+        // Comprehensive clothing prediction algorithm
+        const clothingRules = {
+            'business-meeting': {
+                appropriate: {
+                    tops: ['dress-shirt', 'blouse', 'blazer'],
+                    bottoms: ['dress-pants', 'skirt', 'dress'],
+                    shoes: ['dress-shoes', 'heels', 'loafers', 'flats']
+                },
+                inappropriate: {
+                    tops: ['t-shirt', 'hoodie', 'tank-top'],
+                    bottoms: ['jeans', 'shorts', 'sweatpants', 'leggings'],
+                    shoes: ['sneakers', 'sandals', 'athletic']
+                }
+            },
+            'casual-work': {
+                appropriate: {
+                    tops: ['polo', 'sweater', 'cardigan', 'blouse', 'dress-shirt'],
+                    bottoms: ['chinos', 'jeans', 'dress-pants', 'skirt'],
+                    shoes: ['loafers', 'sneakers', 'flats', 'boots', 'dress-shoes']
+                },
+                inappropriate: {
+                    tops: ['tank-top', 'hoodie'],
+                    bottoms: ['shorts', 'sweatpants'],
+                    shoes: ['sandals']
+                }
+            },
+            'date-night': {
+                appropriate: {
+                    tops: ['dress-shirt', 'blouse', 'sweater', 'blazer'],
+                    bottoms: ['dress', 'dress-pants', 'skirt', 'jeans', 'chinos'],
+                    shoes: ['heels', 'dress-shoes', 'boots', 'loafers', 'flats']
+                },
+                inappropriate: {
+                    tops: ['hoodie', 'tank-top'],
+                    bottoms: ['sweatpants', 'shorts'],
+                    shoes: ['athletic', 'sandals']
+                }
+            },
+            'wedding': {
+                appropriate: {
+                    tops: ['dress-shirt', 'blouse', 'blazer'],
+                    bottoms: ['dress', 'dress-pants', 'skirt'],
+                    shoes: ['heels', 'dress-shoes', 'loafers', 'flats']
+                },
+                inappropriate: {
+                    tops: ['t-shirt', 'hoodie', 'tank-top'],
+                    bottoms: ['jeans', 'shorts', 'sweatpants', 'leggings'],
+                    shoes: ['sneakers', 'sandals', 'athletic']
+                }
+            },
+            'job-interview': {
+                appropriate: {
+                    tops: ['dress-shirt', 'blouse', 'blazer'],
+                    bottoms: ['dress-pants', 'skirt', 'dress'],
+                    shoes: ['dress-shoes', 'heels', 'loafers', 'flats']
+                },
+                inappropriate: {
+                    tops: ['t-shirt', 'hoodie', 'tank-top', 'polo'],
+                    bottoms: ['jeans', 'shorts', 'sweatpants', 'leggings'],
+                    shoes: ['sneakers', 'sandals', 'athletic']
+                }
+            },
+            'casual-hangout': {
+                appropriate: {
+                    tops: ['t-shirt', 'polo', 'hoodie', 'sweater', 'tank-top'],
+                    bottoms: ['jeans', 'shorts', 'leggings', 'chinos'],
+                    shoes: ['sneakers', 'sandals', 'boots', 'flats']
+                },
+                inappropriate: {
+                    tops: ['blazer'],
+                    bottoms: ['dress-pants'],
+                    shoes: ['heels', 'dress-shoes']
+                }
+            },
+            'formal-dinner': {
+                appropriate: {
+                    tops: ['dress-shirt', 'blouse', 'blazer'],
+                    bottoms: ['dress', 'dress-pants', 'skirt'],
+                    shoes: ['heels', 'dress-shoes', 'loafers']
+                },
+                inappropriate: {
+                    tops: ['t-shirt', 'hoodie', 'tank-top'],
+                    bottoms: ['jeans', 'shorts', 'sweatpants'],
+                    shoes: ['sneakers', 'sandals', 'athletic']
+                }
+            },
+            'gym-workout': {
+                appropriate: {
+                    tops: ['t-shirt', 'tank-top', 'hoodie'],
+                    bottoms: ['leggings', 'shorts', 'sweatpants'],
+                    shoes: ['athletic', 'sneakers']
+                },
+                inappropriate: {
+                    tops: ['dress-shirt', 'blazer', 'blouse'],
+                    bottoms: ['dress', 'dress-pants', 'jeans'],
+                    shoes: ['heels', 'dress-shoes', 'sandals']
+                }
+            },
+            'beach-vacation': {
+                appropriate: {
+                    tops: ['t-shirt', 'tank-top'],
+                    bottoms: ['shorts', 'dress'],
+                    shoes: ['sandals', 'sneakers']
+                },
+                inappropriate: {
+                    tops: ['blazer', 'sweater'],
+                    bottoms: ['dress-pants', 'sweatpants'],
+                    shoes: ['heels', 'dress-shoes', 'boots']
+                }
+            },
+            'party': {
+                appropriate: {
+                    tops: ['blouse', 'dress-shirt', 'sweater'],
+                    bottoms: ['dress', 'skirt', 'jeans', 'dress-pants'],
+                    shoes: ['heels', 'boots', 'sneakers', 'loafers']
+                },
+                inappropriate: {
+                    tops: ['hoodie'],
+                    bottoms: ['sweatpants'],
+                    shoes: ['athletic']
+                }
+            },
+            'outdoor-activity': {
+                appropriate: {
+                    tops: ['t-shirt', 'hoodie', 'sweater'],
+                    bottoms: ['jeans', 'shorts', 'leggings'],
+                    shoes: ['sneakers', 'boots', 'athletic']
+                },
+                inappropriate: {
+                    tops: ['blazer', 'dress-shirt'],
+                    bottoms: ['dress', 'dress-pants'],
+                    shoes: ['heels', 'dress-shoes', 'sandals']
+                }
+            },
+            'shopping': {
+                appropriate: {
+                    tops: ['t-shirt', 'polo', 'sweater', 'blouse'],
+                    bottoms: ['jeans', 'chinos', 'leggings', 'skirt'],
+                    shoes: ['sneakers', 'flats', 'boots', 'loafers']
+                },
+                inappropriate: {
+                    tops: [],
+                    bottoms: ['sweatpants'],
+                    shoes: ['heels']
+                }
+            }
+        };
+
+        const weatherFactors = {
+            'sunny-hot': { penalty: ['sweater', 'blazer', 'dress-pants', 'boots'], bonus: ['shorts', 'tank-top', 'sandals'] },
+            'cold': { penalty: ['shorts', 'tank-top', 'sandals'], bonus: ['sweater', 'boots', 'dress-pants'] },
+            'rainy': { penalty: ['sandals', 'heels'], bonus: ['boots', 'sneakers'] },
+            'snowy': { penalty: ['sandals', 'shorts', 'tank-top'], bonus: ['boots', 'sweater'] }
+        };
+
+        function calculateAccuracy(formData) {
+            const { occasion, top, bottom, shoes, weather, colors, accessories } = formData;
+            let score = 50; // Base score
+            let feedback = [];
+
+            console.log('Calculating accuracy for:', formData); // Debug log
+
+            // Occasion-based scoring
+            const rules = clothingRules[occasion];
+            if (rules) {
+                // Check tops
+                if (rules.appropriate.tops && rules.appropriate.tops.includes(top)) {
+                    score += 15;
+                    feedback.push(`✓ ${top.replace(/-/g, ' ')} is perfect for ${occasion.replace(/-/g, ' ')}`);
+                } else if (rules.inappropriate.tops && rules.inappropriate.tops.includes(top)) {
+                    score -= 20;
+                    feedback.push(`✗ ${top.replace(/-/g, ' ')} might be too casual for ${occasion.replace(/-/g, ' ')}`);
+                } else {
+                    score += 5; // Neutral choice
+                    feedback.push(`~ ${top.replace(/-/g, ' ')} is an okay choice for ${occasion.replace(/-/g, ' ')}`);
+                }
+
+                // Check bottoms
+                if (rules.appropriate.bottoms && rules.appropriate.bottoms.includes(bottom)) {
+                    score += 15;
+                    feedback.push(`✓ ${bottom.replace(/-/g, ' ')} works well for this occasion`);
+                } else if (rules.inappropriate.bottoms && rules.inappropriate.bottoms.includes(bottom)) {
+                    score -= 20;
+                    feedback.push(`✗ ${bottom.replace(/-/g, ' ')} may not be appropriate for ${occasion.replace(/-/g, ' ')}`);
+                } else {
+                    score += 5; // Neutral choice
+                    feedback.push(`~ ${bottom.replace(/-/g, ' ')} is acceptable for this occasion`);
+                }
+
+                // Check shoes
+                if (rules.appropriate.shoes && rules.appropriate.shoes.includes(shoes)) {
+                    score += 15;
+                    feedback.push(`✓ ${shoes.replace(/-/g, ' ')} are ideal for this event`);
+                } else if (rules.inappropriate.shoes && rules.inappropriate.shoes.includes(shoes)) {
+                    score -= 20;
+                    feedback.push(`✗ ${shoes.replace(/-/g, ' ')} might not match the formality level`);
+                } else {
+                    score += 5; // Neutral choice
+                    feedback.push(`~ ${shoes.replace(/-/g, ' ')} could work for this occasion`);
+                }
+            }
+
+            // Weather-based adjustments
+            const weatherRule = weatherFactors[weather];
+            if (weatherRule) {
+                let weatherPenalty = false;
+                let weatherBonus = false;
+
+                if (weatherRule.penalty) {
+                    if (weatherRule.penalty.includes(top) || weatherRule.penalty.includes(bottom) || weatherRule.penalty.includes(shoes)) {
+                        score -= 15;
+                        feedback.push(`❄️ Some items may not be suitable for ${weather.replace(/-/g, ' ')} conditions`);
+                        weatherPenalty = true;
+                    }
+                }
+
+                if (weatherRule.bonus) {
+                    if (weatherRule.bonus.includes(top) || weatherRule.bonus.includes(bottom) || weatherRule.bonus.includes(shoes)) {
+                        score += 10;
+                        feedback.push(`🌟 Great choice for ${weather.replace(/-/g, ' ')} weather!`);
+                        weatherBonus = true;
+                    }
+                }
+
+                if (!weatherPenalty && !weatherBonus) {
+                    feedback.push(`🌤️ Your outfit should work fine in ${weather.replace(/-/g, ' ')} conditions`);
+                }
+            }
+
+            // Enhanced color analysis
+            const colorText = colors.toLowerCase();
+            if (colorText.includes('black') && colorText.includes('navy')) {
+                score -= 10;
+                feedback.push(`⚠️ Black and navy can be hard to distinguish - consider alternatives`);
+            } else if (colorText.includes('red') && colorText.includes('pink')) {
+                score -= 8;
+                feedback.push(`⚠️ Red and pink together might clash`);
+            } else if (colorText.includes('orange') && colorText.includes('red')) {
+                score -= 8;
+                feedback.push(`⚠️ Orange and red can be overwhelming together`);
+            } else if (colorText.match(/neutral|beige|white|gray|grey|black|navy|cream|tan/)) {
+                score += 8;
+                feedback.push(`✓ Neutral colors are versatile and timeless`);
+            } else if (colorText.match(/blue|green|purple/)) {
+                score += 5;
+                feedback.push(`✓ Nice color choice that's easy to coordinate`);
+            } else {
+                score += 3;
+                feedback.push(`~ Your color combination sounds interesting`);
+            }
+
+            // Accessories analysis
+            if (accessories && accessories.trim()) {
+                const accessoryText = accessories.toLowerCase();
+                if (accessoryText.match(/watch|belt|jewelry|necklace|earrings/)) {
+                    score += 8;
+                    feedback.push(`✓ Classic accessories can really elevate your look`);
+                } else if (accessoryText.match(/hat|cap|scarf|bag|purse/)) {
+                    score += 6;
+                    feedback.push(`✓ Good accessory choices for completing your outfit`);
+                } else {
+                    score += 4;
+                    feedback.push(`✓ Accessories add a nice personal touch`);
+                }
+            }
+
+            // Style coordination bonus
+            const formalTops = ['dress-shirt', 'blouse', 'blazer'];
+            const formalBottoms = ['dress-pants', 'dress', 'skirt'];
+            const formalShoes = ['dress-shoes', 'heels', 'loafers'];
+            
+            const casualTops = ['t-shirt', 'hoodie', 'tank-top'];
+            const casualBottoms = ['jeans', 'shorts', 'leggings'];
+            const casualShoes = ['sneakers', 'sandals', 'athletic'];
+
+            if ((formalTops.includes(top) && formalBottoms.includes(bottom) && formalShoes.includes(shoes)) ||
+                (casualTops.includes(top) && casualBottoms.includes(bottom) && casualShoes.includes(shoes))) {
+                score += 10;
+                feedback.push(`🎯 Great style coordination - all pieces work together!`);
+            }
+
+            // Ensure score is within bounds
+            score = Math.max(0, Math.min(100, score));
+
+            console.log('Final score:', score); // Debug log
+            return { score, feedback };
+        }
+
+        function getScoreCategory(score) {
+            if (score >= 85) return { category: 'excellent', text: 'Excellent Choice!' };
+            if (score >= 70) return { category: 'good', text: 'Good Outfit!' };
+            if (score >= 50) return { category: 'fair', text: 'Fair Selection' };
+            return { category: 'poor', text: 'Needs Improvement' };
+        }
+
+        function displayResults(score, feedback) {
+            const resultsDiv = document.getElementById('results');
+            const scoreDiv = document.getElementById('accuracyScore');
+            const feedbackDiv = document.getElementById('feedback');
+
+            const scoreCategory = getScoreCategory(score);
+
+            scoreDiv.innerHTML = `
+                <div class="${scoreCategory.category}">
+                    ${scoreCategory.text}<br>
+                    <span style="font-size: 3rem;">${score}%</span>
+                </div>
+            `;
+
+            let suggestions = [];
+            if (score < 70) {
+                suggestions.push("Consider matching the formality level of all clothing items");
+                suggestions.push("Check if your outfit suits the weather conditions");
+                suggestions.push("Ensure colors complement each other");
+            }
+
+            feedbackDiv.innerHTML = `
+                <h3>🎯 Outfit Analysis:</h3>
+                <ul>
+                    ${feedback.map(item => `<li>${item}</li>`).join('')}
+                </ul>
+                ${suggestions.length > 0 ? `
+                    <h3 style="margin-top: 20px;">💡 Suggestions for Improvement:</h3>
+                    <ul>
+                        ${suggestions.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                ` : ''}
+            `;
+
+            resultsDiv.classList.add('show');
+        }
+
+        // Form submission handler
+        document.getElementById('clothingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = {
+                occasion: document.getElementById('occasion').value,
+                top: document.getElementById('top').value,
+                bottom: document.getElementById('bottom').value,
+                shoes: document.getElementById('shoes').value,
+                weather: document.getElementById('weather').value,
+                colors: document.getElementById('colors').value,
+                accessories: document.getElementById('accessories').value
+            };
+
+            console.log('Form submitted with data:', formData); // Debug log
+
+            // Validate all required fields
+            if (!formData.occasion || !formData.top || !formData.bottom || !formData.shoes || !formData.weather || !formData.colors) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+
+            // Simulate prediction delay with loading animation
+            const predictBtn = document.querySelector('.predict-btn');
+            const originalText = predictBtn.textContent;
+            predictBtn.innerHTML = '🔄 Analyzing your outfit...';
+            predictBtn.disabled = true;
+
+            setTimeout(() => {
+                try {
+                    const result = calculateAccuracy(formData);
+                    displayResults(result.score, result.feedback);
+                    console.log('Results displayed:', result); // Debug log
+                } catch (error) {
+                    console.error('Error calculating accuracy:', error);
+                    alert('Error analyzing outfit. Please try again.');
+                }
+                
+                predictBtn.innerHTML = originalText;
+                predictBtn.disabled = false;
+            }, 1800);
+        });
+
+        // Initialize weather info
+        function updateWeatherInfo() {
+            const weatherSelect = document.getElementById('weather');
+            const weatherInfo = document.getElementById('weatherInfo');
+            
+            if (weatherSelect.value) {
+                const weatherText = weatherSelect.options[weatherSelect.selectedIndex].text;
+                weatherInfo.innerHTML = `🌤️ Considering ${weatherText} in your prediction`;
+            } else {
+                weatherInfo.innerHTML = '🌤️ Current conditions will be considered in your outfit prediction';
+            }
+        }
+
+        document.getElementById('weather').addEventListener('change', updateWeatherInfo);
+
+        // Add some animation to form elements
+        document.querySelectorAll('select, input, textarea').forEach(element => {
+            element.addEventListener('focus', function() {
+                this.style.transform = 'scale(1.02)';
+            });
+            
+            element.addEventListener('blur', function() {
+                this.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
